@@ -1,0 +1,41 @@
+name: Remove overlap from YouTubers
+
+# Manual only. First run it with limit 1 to test that removal from
+# the collaborative collection works and only affects that
+# collection, then run with limit 0 to remove the rest.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max posts to remove (0 = all 8)"
+        default: "1"
+        required: false
+      method:
+        description: "Login method: caa or legacy"
+        default: "caa"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-save
+  cancel-in-progress: false
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Remove overlapping posts from YouTubers
+        timeout-minutes: 15
+        env:
+          IG_USERNAME: ${{ secrets.IG_USERNAME }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
+          IG_SESSION: ${{ secrets.IG_SESSION }}
+          IG_LOGIN_METHOD: ${{ inputs.method }}
+        run: python -u remove_overlap.py --limit ${{ inputs.limit }} --confirm

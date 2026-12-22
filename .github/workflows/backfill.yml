@@ -1,0 +1,48 @@
+name: Backfill YouTubers (ordered -> YouTubers)
+
+# Manual only. Run repeatedly until backfill_state.json shows all
+# 1,006 posts done; each run resumes where the last one stopped.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max posts to add this run (0 = all remaining)"
+        default: "200"
+        required: false
+      method:
+        description: "Login method: caa or legacy"
+        default: "caa"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-save
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Copy posts into YouTubers
+        timeout-minutes: 30
+        env:
+          IG_USERNAME: ${{ secrets.IG_USERNAME }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
+          IG_SESSION: ${{ secrets.IG_SESSION }}
+          IG_LOGIN_METHOD: ${{ inputs.method }}
+        run: python -u backfill.py --limit ${{ inputs.limit }}
+      - name: Commit progress
+        if: always()
+        run: |
+          git config user.name "youtubers-auto-saver"
+          git config user.email "actions@github.com"
+          git add backfill_state.json
+          git diff --cached --quiet || git commit -m "Backfill progress"
+          git push

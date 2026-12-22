@@ -1,0 +1,32 @@
+name: Test Instagram login
+
+# Manual only. Run this after adding or rotating secrets to check
+# auth works before running the backfill or removal workflows.
+on:
+  workflow_dispatch:
+    inputs:
+      method:
+        description: "Login method: caa or legacy"
+        default: "caa"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  login-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Log in and read collections
+        timeout-minutes: 10
+        env:
+          IG_USERNAME: ${{ secrets.IG_USERNAME }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
+          IG_SESSION: ${{ secrets.IG_SESSION }}
+          IG_LOGIN_METHOD: ${{ inputs.method }}
+        run: python -u login_test.py
