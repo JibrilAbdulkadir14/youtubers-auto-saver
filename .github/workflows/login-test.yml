@@ -1,4 +1,5 @@
-name: Test Instagram login
+name: Test YouTubers login
+run-name: Test YouTubers login
 
 # Manual only. Run this after adding or rotating secrets to check
 # auth works before running the backfill or removal workflows.
